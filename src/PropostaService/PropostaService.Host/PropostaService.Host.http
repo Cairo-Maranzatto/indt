@@ -1,0 +1,6 @@
+@PropostaService.Host_HostAddress = http://localhost:5124
+
+GET {{PropostaService.Host_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,48 @@
+.vs/
+.vscode/
+.idea/
+
+# Build outputs
+**/bin/
+**/obj/
+
+# User-specific files
+**/*.user
+**/*.suo
+**/*.userosscache
+**/*.sln.docstates
+
+# Rider
+**/.idea/
+
+# ASP.NET
+**/appsettings.*.json
+!**/appsettings.json
+!**/appsettings.Development.json
+
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.docker.example
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker
+**/*-override.yml
+
+# NuGet
+*.nupkg
+*.snupkg
+**/packages/
+
+# Test results
+TestResults/
+
+# Coverage
+**/coverage*

@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sistema-gestao-seguros-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sistema_gestao_seguros}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: sistema-gestao-seguros-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  propostas-api:
+    build:
+      context: .
+      dockerfile: src/PropostaService/PropostaService.Adapters.Inbound.Api/Dockerfile
+    container_name: sistema-gestao-seguros-propostas-api
+    ports:
+      - "5098:8080"
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      RUN_MIGRATIONS: "true"
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-sistema_gestao_seguros};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres};Include Error Detail=true
+      JWT__SigningKey: ${JWT__SigningKey}
+      JWT__Issuer: ${JWT__Issuer}
+      JWT__Audience: ${JWT__Audience}
+      Auth__Username: ${Auth__Username}
+      Auth__Password: ${Auth__Password}
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: ${RabbitMQ__Username:-guest}
+      RabbitMQ__Password: ${RabbitMQ__Password:-guest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  contratacoes-api:
+    build:
+      context: .
+      dockerfile: src/ContratacaoService/ContratacaoService.Adapters.Inbound.Api/Dockerfile
+    container_name: sistema-gestao-seguros-contratacoes-api
+    ports:
+      - "5099:8080"
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      RUN_MIGRATIONS: "true"
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-sistema_gestao_seguros};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres};Include Error Detail=true
+      PropostaService__BaseUrl: http://propostas-api:8080
+      JWT__SigningKey: ${JWT__SigningKey}
+      JWT__Issuer: ${JWT__Issuer}
+      JWT__Audience: ${JWT__Audience}
+      Auth__Username: ${Auth__Username}
+      Auth__Password: ${Auth__Password}
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: ${RabbitMQ__Username:-guest}
+      RabbitMQ__Password: ${RabbitMQ__Password:-guest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
