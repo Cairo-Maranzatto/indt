@@ -12,6 +12,31 @@ Comunicação entre serviços:
 Persistência:
 - PostgreSQL (Docker)
 
+## Benefícios (alinhados ao objetivo do teste)
+
+- **Arquitetura Hexagonal (Ports & Adapters)**
+  - Regras de negócio isoladas em **Domain/Application**.
+  - Integrações (DB, RabbitMQ, HTTP, API) em **Adapters**, facilitando evolução e manutenção.
+
+- **Microserviços de verdade, com baixo acoplamento**
+  - `PropostaService` e `ContratacaoService` são independentes e se comunicam por integração.
+  - Cada serviço tem seu próprio schema no mesmo PostgreSQL (`propostas` e `contratacoes`).
+
+- **Banco relacional + migrations versionadas**
+  - Estrutura do banco reproduzível em qualquer máquina/ambiente via **EF Core migrations**.
+  - Migrations podem ser aplicadas automaticamente no container (`RUN_MIGRATIONS=true`).
+
+- **Integração resiliente entre serviços (mensageria + fallback HTTP)**
+  - `PropostaService` publica eventos de mudança de status via **Outbox** (mais confiabilidade no publish).
+  - `ContratacaoService` mantém cache local (`propostas_status_cache`) e também usa **fallback HTTP** se necessário.
+
+- **Segurança compatível com o escopo**
+  - APIs protegidas com **JWT** e `Swagger` configurado para `Authorize`.
+  - Endpoint `/auth/token` simples (usuário/senha via config) apenas para cumprir o requisito sem ampliar escopo.
+
+- **Testes automatizados**
+  - Casos de uso do `ContratacaoService` cobertos por **xUnit**, validando regras principais (aprovação, duplicidade, fallback).
+
 ## Como rodar (100% Docker)
 
 ### 1) Configurar variáveis
